@@ -69,6 +69,31 @@ export class ChallengesController {
     }
   }
 
+  @MessagePattern('consultar-desafios-realizados')
+  async findCompletedChallenges(
+    @Payload() payload: { idCategory: string; dateRef: string },
+    @Ctx() context: RmqContext,
+  ): Promise<Challenge[] | Challenge> {
+    const channel = context.getChannelRef();
+    const originalMsg = context.getMessage();
+    try {
+      const { idCategory, dateRef } = payload;
+      this.logger.log(
+        `payload-findCompletedChallenges: ${JSON.stringify(payload)}`,
+      );
+      if (dateRef) {
+        return await this.challengesService.findCompletedChallengesByDate(
+          idCategory,
+          dateRef,
+        );
+      } else {
+        return await this.challengesService.findCompletedChallenges(idCategory);
+      }
+    } finally {
+      await channel.ack(originalMsg);
+    }
+  }
+
   @EventPattern('atualizar-desafio')
   async updateChallenge(@Payload() data: any, @Ctx() rawContext: unknown) {
     const context: RmqContext = rawContext as RmqContext;

@@ -5,6 +5,7 @@ import { Model } from 'mongoose';
 import { ChallengeStatus } from './challenge-status.enum';
 import { RpcException } from '@nestjs/microservices';
 import { errorInstance } from '../common/ErrorInstance';
+import moment from 'moment-timezone';
 
 @Injectable()
 export class ChallengesService {
@@ -58,6 +59,49 @@ export class ChallengesService {
       return await this.challengeModel.findOne({ _id }).exec();
     } catch (error) {
       const message = errorInstance(error);
+      this.logger.error(`error: ${JSON.stringify(message)}`);
+      throw new RpcException(message);
+    }
+  }
+
+  async findCompletedChallengesByDate(
+    idCategory: string,
+    dateRef: string,
+  ): Promise<Challenge[]> {
+    try {
+      const dateRefNew = `${dateRef} 23:59:59.999`;
+      this.logger.log(
+        `dataFormatada: ${moment(dateRef).tz('UTC').format('YYYY-MM-DD HH:mm:ss.SSS+00:00')}`,
+      );
+      return await this.challengeModel
+        .find()
+        .where('category')
+        .equals(idCategory)
+        .where('status')
+        .equals(ChallengeStatus.REALIZADO)
+        .where('dateTimeChallenge')
+        .lte(moment(dateRefNew).tz('UTC').valueOf())
+        .exec();
+    } catch (error) {
+      const message = errorInstance(error);
+
+      this.logger.error(`error: ${JSON.stringify(message)}`);
+      throw new RpcException(message);
+    }
+  }
+
+  async findCompletedChallenges(idCategory: string): Promise<Challenge[]> {
+    try {
+      return await this.challengeModel
+        .find()
+        .where('category')
+        .equals(idCategory)
+        .where('status')
+        .equals(ChallengeStatus.REALIZADO)
+        .exec();
+    } catch (error) {
+      const message = errorInstance(error);
+
       this.logger.error(`error: ${JSON.stringify(message)}`);
       throw new RpcException(message);
     }
